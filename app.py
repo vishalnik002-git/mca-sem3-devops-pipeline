@@ -2,6 +2,7 @@
 import os
 import sqlite3
 import subprocess
+import sys
 import threading
 import time
 from datetime import datetime, timezone
@@ -13,6 +14,26 @@ DB = Path(os.environ.get("DEVOPS_DB", ROOT / "data" / "pipeline.db"))
 APP_STARTED = time.monotonic()
 app = Flask(__name__)
 run_lock = threading.Lock()
+
+class ManagedConnection:
+    """Wraps sqlite3.Connection so that 'with' closes the connection on exit."""
+    def __init__(self, conn):
+        self._conn = conn
+
+    def __enter__(self):
+        return self._conn
+
+    def __exit__(self, exc_type, exc_val, exc_tb):
+        try:
+            if exc_type is None:
+                self._conn.commit()
+            else:
+                self._conn.rollback()
+        finally:
+            self._conn.close()
+
+    def __getattr__(self, name):
+        return getattr(self._conn, name)
 
 def connect():
     DB.parent.mkdir(parents=True, exist_ok=True)
@@ -28,7 +49,11 @@ def connect():
         output TEXT NOT NULL DEFAULT ''
     )""")
     conn.commit()
-    return conn
+    return ManagedConnection(conn)
+
+def init_db():
+    with connect():
+        pass
 
 def clock():
     return datetime.now(timezone.utc).isoformat(timespec="seconds")
@@ -38,12 +63,11 @@ def update_run(run_id, **updates):
         keys = list(updates)
         db.execute(f"UPDATE runs SET {', '.join(k + '=?' for k in keys)} WHERE id=?",
                    [updates[k] for k in keys] + [run_id])
-        db.commit()
 
 def worker(run_id, kind):
     started = time.monotonic()
     if kind == "tests":
-        command = [os.environ.get("PYTHON", "python"), "-m", "unittest", "discover", "-s", "tests", "-v"]
+        command = [os.environ.get("PYTHON", sys.executable), "-m", "pytest", "-v"]
         timeout = 90
     else:
         command = ["docker", "build", "-t", "mca-devops-app:local", "."]
@@ -63,6 +87,10 @@ def worker(run_id, kind):
 @app.get("/")
 def home():
     return render_template("index.html")
+
+@app.get("/favicon.ico")
+def favicon():
+    return ("", 204)
 
 @app.get("/api/health")
 def health():
@@ -102,7 +130,6 @@ def start_run():
     try:
         with connect() as db:
             cur = db.execute("INSERT INTO runs(kind,status,started_at) VALUES(?,?,?)", (kind,"running",clock()))
-            db.commit()
             run_id = cur.lastrowid
         threading.Thread(target=worker,args=(run_id,kind),daemon=True).start()
         return jsonify(id=run_id,status="running",kind=kind), 202
@@ -121,5 +148,6 @@ def not_found(_error):
     return jsonify(error="Not found"),404
 
 if __name__ == "__main__":
-    connect()
-    app.run(host="0.0.0.0",port=int(os.environ.get("PORT", "5000")),debug=False)
+    init_db()
+    port = int(os.environ.get("PORT", "5000"))
+    app.run(host="0.0.0.0", port=port, debug=False)

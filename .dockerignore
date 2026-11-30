@@ -3,7 +3,9 @@
 venv
 __pycache__
 *.pyc
-data
+data/
 *.pdf
 *.docx
-terraform
+terraform/
+.pytest_cache/
+.env

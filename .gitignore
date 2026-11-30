@@ -1,8 +1,34 @@
-.venv/
+# Virtual environments
 venv/
+.venv/
+env/
+.env/
+
+# Python cache & artifacts
 __pycache__/
-*.pyc
-data/
-.env
+*.py[cod]
+*$py.class
+.pytest_cache/
+.coverage
+
+# Terraform local state and binaries
 .terraform/
 *.tfstate*
+*.tfvars
+!*.tfvars.example
+.terraform.lock.hcl.backup
+
+# Environment & local secrets
+.env
+.env.*
+!.env.example
+
+# Local databases & run data
+data/pipeline.db
+data/*.db
+
+# IDE & OS files
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db
