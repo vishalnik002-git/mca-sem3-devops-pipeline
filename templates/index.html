@@ -3,8 +3,8 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="theme-color" content="#0a1020">
-  <title>DevOps Control Center</title>
+  <meta name="theme-color" content="#090e1a">
+  <title>DevOps Control Center · MCA2130</title>
   <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
 </head>
 <body>
@@ -14,163 +14,434 @@
         <span class="brandmark">◈</span>
         <span>DEPLOY<span class="brandaccent">OPS</span><small>CONTROL CENTER</small></span>
       </div>
+
       <div class="navheading">WORKSPACE</div>
-      <a class="nav active" href="#overview">▦ <span>Overview</span></a>
-      <a class="nav" href="#pipeline">◇ <span>Pipeline</span></a>
-      <a class="nav" href="#activity">◷ <span>Run history</span></a>
+      <button type="button" class="nav active" data-view="overview">▦ <span>Overview</span></button>
+      <button type="button" class="nav" data-view="pipeline">◇ <span>Pipeline</span></button>
+      <button type="button" class="nav" data-view="history">◷ <span>Run history</span></button>
+
       <div class="navheading">INFRASTRUCTURE</div>
-      <a class="nav" href="#infrastructure">▤ <span>Services</span></a>
-      <div class="sidebarfoot">
-        <span class="pulse"></span>
-        <span>Local environment<small>Connected to Flask API</small></span>
+      <button type="button" class="nav" data-view="services">▤ <span>Services</span></button>
+
+      <div class="sidebarfoot" id="sidebarStatusBox">
+        <span class="pulse" id="sidebarPulse"></span>
+        <span>
+          <strong id="sidebarConnTitle">Checking API...</strong>
+          <small id="sidebarConnSub">Connecting to Flask</small>
+        </span>
       </div>
     </aside>
+
     <main class="main">
       <header class="topbar">
-        <div class="crumb">Workspace <span>/</span> <strong>Overview</strong></div>
+        <div class="crumb">Workspace <span>/</span> <strong id="crumbView">Overview</strong></div>
         <div class="headright">
-          <span class="envpill"><span class="pulse"></span> DEVELOPMENT</span>
-          <div class="avatar">DO</div>
+          <button type="button" class="togglepill on" id="autoRefreshBtn" title="Toggle 4-second live polling">
+            <span class="pulse"></span>
+            <span id="autoRefreshLabel">Live 4s: ON</span>
+          </button>
+          <span class="envpill" id="envPill">
+            <span class="pulse"></span>
+            <span id="envLabel">LOCAL DEV</span>
+          </span>
+          <button type="button" class="outline compact" id="topRefreshBtn">
+            <span class="spin-icon" id="refreshSpinner">↻</span> Refresh
+          </button>
+          <button type="button" class="avatar" id="teamInfoBtn" title="Project & Team Info (MCA2130)">DO</button>
         </div>
       </header>
-      <div class="content" id="overview">
-        <div class="heading">
-          <div>
-            <div class="eyebrow">SYSTEM OVERVIEW <span class="tinyline"></span> LIVE MONITORING</div>
-            <h1>DevOps Control Center<span class="dot">.</span></h1>
-            <p>Monitor local verification jobs, test runs, and build status in one place.</p>
-          </div>
-          <button class="outline" id="refresh">↻ Refresh data</button>
-        </div>
-        <div class="stats">
-          <article class="stat">
-            <div class="sttop"><span>TOTAL RUNS</span><span class="sticon cyan">◇</span></div>
-            <div class="stnum" id="total">—</div>
-            <div class="stbottom">Recorded local jobs</div>
-          </article>
-          <article class="stat">
-            <div class="sttop"><span>SUCCESSFUL</span><span class="sticon green">✓</span></div>
-            <div class="stnum" id="success">—</div>
-            <div class="stbottom">Completed without errors</div>
-          </article>
-          <article class="stat">
-            <div class="sttop"><span>SUCCESS RATE</span><span class="sticon purple">↗</span></div>
-            <div class="stnum" id="rate">—</div>
-            <div class="stbottom">Of completed runs</div>
-          </article>
-          <article class="stat">
-            <div class="sttop"><span>AVG. DURATION</span><span class="sticon orange">◷</span></div>
-            <div class="stnum" id="duration">—</div>
-            <div class="stbottom">Completed local jobs</div>
-          </article>
-        </div>
-        <div class="twocol">
-          <section class="panel pipeline" id="pipeline">
-            <div class="panelhead">
-              <div>
-                <div class="label">LOCAL CI PIPELINE</div>
-                <h2>Execution pipeline</h2>
-              </div>
-              <span class="tag">LOCAL RUNNER</span>
-            </div>
-            <p class="muted">Trigger real local Python tests or a Docker image build. Results and logs are saved to SQLite.</p>
-            <div class="steps">
-              <div class="step">
-                <span class="stepicon">01</span>
-                <div><strong>Source</strong><small>Project files</small></div>
-                <span class="check">✓</span>
-              </div>
-              <div class="connector"></div>
-              <div class="step">
-                <span class="stepicon">02</span>
-                <div><strong>Unit tests</strong><small>Python pytest suite</small></div>
-                <span class="subtle">READY</span>
-              </div>
-              <div class="connector"></div>
-              <div class="step">
-                <span class="stepicon">03</span>
-                <div><strong>Docker build</strong><small>Optional local image</small></div>
-                <span class="subtle" id="dockerLabel">DISABLED</span>
-              </div>
-            </div>
-            <div class="actions">
-              <button id="testBtn" class="primary">▶ Run tests</button>
-              <button id="dockerBtn" class="secondary" disabled>◈ Build image</button>
-            </div>
-            <div class="feedback" id="feedback" role="status">Ready to run checks.</div>
-          </section>
-          <section class="panel" id="infrastructure">
-            <div class="panelhead">
-              <div>
-                <div class="label">SERVICE HEALTH</div>
-                <h2>Environment status</h2>
-              </div>
-              <span class="tag greenTag" id="healthTag">CHECKING</span>
-            </div>
-            <div class="service">
-              <span class="serviceicon">⌘</span>
-              <div><strong>Flask API</strong><small>Backend service</small></div>
-              <span class="status" id="apiStatus">Checking</span>
-            </div>
-            <div class="service">
-              <span class="serviceicon">▤</span>
-              <div><strong>SQLite</strong><small>Local run history</small></div>
-              <span class="status">Available</span>
-            </div>
-            <div class="service">
-              <span class="serviceicon">▣</span>
-              <div><strong>Docker runner</strong><small>Local build integration</small></div>
-              <span class="status" id="dockerStatus">Disabled</span>
-            </div>
-            <div class="service">
-              <span class="serviceicon">☁</span>
-              <div><strong>Azure deployment</strong><small>Configured externally via GitHub/Terraform</small></div>
-              <span class="unknown">Not connected</span>
-            </div>
-            <div class="infobox">ℹ &nbsp; Azure/GitHub statuses are not simulated. This dashboard shows verified local API operations only.</div>
-            <div class="uptime">SERVICE UPTIME <strong id="uptime">—</strong></div>
-          </section>
-        </div>
-        <section class="panel history" id="activity">
-          <div class="panelhead">
+
+      <div class="content">
+        <!-- VIEW 1: OVERVIEW -->
+        <section class="view active" id="view-overview">
+          <div class="heading">
             <div>
-              <div class="label">AUDIT TRAIL</div>
-              <h2>Recent executions</h2>
+              <div class="eyebrow">SYSTEM OVERVIEW <span class="tinyline"></span> LIVE MONITORING</div>
+              <h1>DevOps Control Center<span class="dot">.</span></h1>
+              <p>Monitor real-time verification jobs, pytest execution, and build telemetry from live Flask + SQLite APIs.</p>
             </div>
-            <span class="tag">LAST 50</span>
+            <div class="heading-actions">
+              <button type="button" class="primary" data-trigger="tests">▶ Run tests</button>
+              <button type="button" class="outline" id="overviewRefreshBtn">↻ Refresh data</button>
+            </div>
           </div>
-          <div class="tablewrap">
-            <table>
-              <thead>
-                <tr>
-                  <th>RUN ID</th>
-                  <th>JOB TYPE</th>
-                  <th>STARTED AT (UTC)</th>
-                  <th>DURATION</th>
-                  <th>RESULT</th>
-                  <th>DETAILS</th>
-                </tr>
-              </thead>
-              <tbody id="runRows">
-                <tr><td colspan="6" class="empty">Loading runs...</td></tr>
-              </tbody>
-            </table>
+
+          <div class="stats">
+            <article class="stat">
+              <div class="sttop"><span>TOTAL RUNS</span><span class="sticon cyan">◇</span></div>
+              <div class="stnum" id="total">—</div>
+              <div class="stbottom">Recorded local/cloud jobs</div>
+            </article>
+            <article class="stat">
+              <div class="sttop"><span>SUCCESSFUL</span><span class="sticon green">✓</span></div>
+              <div class="stnum" id="success">—</div>
+              <div class="stbottom">Completed without errors</div>
+            </article>
+            <article class="stat">
+              <div class="sttop"><span>SUCCESS RATE</span><span class="sticon purple">↗</span></div>
+              <div class="stnum" id="rate">—</div>
+              <div class="stbottom">Of completed runs</div>
+            </article>
+            <article class="stat">
+              <div class="sttop"><span>AVG. DURATION</span><span class="sticon orange">◷</span></div>
+              <div class="stnum" id="duration">—</div>
+              <div class="stbottom">Mean execution time</div>
+            </article>
+          </div>
+
+          <section class="panel chart-panel">
+            <div class="panelhead">
+              <div>
+                <div class="label">TELEMETRY TREND</div>
+                <h2>Execution duration &amp; result trend</h2>
+              </div>
+              <div class="chart-legend">
+                <span class="legend-item"><i class="dot-green"></i> Success</span>
+                <span class="legend-item"><i class="dot-red"></i> Failed</span>
+                <span class="legend-item"><i class="dot-amber"></i> Running</span>
+              </div>
+            </div>
+            <div id="trendChartWrap" class="chart-wrap">
+              <div class="chart-empty">No completed runs yet. Trigger <strong>Run tests</strong> to plot real execution latency.</div>
+            </div>
+          </section>
+
+          <div class="twocol">
+            <section class="panel pipeline">
+              <div class="panelhead">
+                <div>
+                  <div class="label">LOCAL CI PIPELINE</div>
+                  <h2>Execution pipeline</h2>
+                </div>
+                <span class="tag" id="overviewRunnerTag">LOCAL RUNNER</span>
+              </div>
+              <p class="muted">Trigger real Python <code>pytest</code> verification or a local Docker image build. Results and logs persist to SQLite.</p>
+              <div class="steps" id="overviewSteps">
+                <div class="step" data-stage="source">
+                  <span class="stepicon">01</span>
+                  <div><strong>Source</strong><small>Project workspace files</small></div>
+                  <span class="check">✓</span>
+                </div>
+                <div class="connector"></div>
+                <div class="step" data-stage="tests">
+                  <span class="stepicon">02</span>
+                  <div><strong>Unit tests</strong><small>Python pytest suite</small></div>
+                  <span class="subtle" id="overviewTestStage">READY</span>
+                </div>
+                <div class="connector"></div>
+                <div class="step" data-stage="docker">
+                  <span class="stepicon">03</span>
+                  <div><strong>Docker build</strong><small>Container image packaging</small></div>
+                  <span class="subtle" id="dockerLabel">GUARDED</span>
+                </div>
+              </div>
+              <div class="actions">
+                <button type="button" id="testBtn" class="primary" data-trigger="tests">▶ Run tests</button>
+                <button type="button" id="dockerBtn" class="secondary" data-trigger="docker">◈ Build image</button>
+              </div>
+              <div class="feedback" id="feedback" role="status">Connected. Ready to run checks.</div>
+            </section>
+
+            <section class="panel">
+              <div class="panelhead">
+                <div>
+                  <div class="label">SERVICE HEALTH</div>
+                  <h2>Environment status</h2>
+                </div>
+                <span class="tag greenTag" id="healthTag">CHECKING</span>
+              </div>
+              <div class="service">
+                <span class="serviceicon">⌘</span>
+                <div><strong>Flask API</strong><small id="pyVersionSub">Backend service</small></div>
+                <span class="status" id="apiStatus">Checking</span>
+              </div>
+              <div class="service">
+                <span class="serviceicon">▤</span>
+                <div><strong>SQLite Audit DB</strong><small id="dbSizeSub">Local run history</small></div>
+                <span class="status">Available</span>
+              </div>
+              <div class="service">
+                <span class="serviceicon">▣</span>
+                <div><strong>Docker runner</strong><small>Local build integration</small></div>
+                <span class="status" id="dockerStatus">Disabled</span>
+              </div>
+              <div class="service">
+                <span class="serviceicon">☁</span>
+                <div><strong>Azure App Service</strong><small>Managed via Terraform &amp; GitHub Actions</small></div>
+                <span class="unknown" id="azureStatusText">Local mode</span>
+              </div>
+              <div class="infobox">ℹ &nbsp; All metrics, charts, and logs reflect verified live Flask + SQLite data only.</div>
+              <div class="uptime">SERVICE UPTIME <strong id="uptime">—</strong></div>
+            </section>
+          </div>
+
+          <section class="panel history">
+            <div class="panelhead">
+              <div>
+                <div class="label">AUDIT TRAIL</div>
+                <h2>Recent executions</h2>
+              </div>
+              <button type="button" class="outline compact" id="viewAllHistoryBtn">View full history →</button>
+            </div>
+            <div class="tablewrap">
+              <table>
+                <thead>
+                  <tr>
+                    <th>RUN ID</th>
+                    <th>JOB TYPE</th>
+                    <th>STARTED AT (UTC)</th>
+                    <th>DURATION</th>
+                    <th>RESULT</th>
+                    <th>DETAILS</th>
+                  </tr>
+                </thead>
+                <tbody id="overviewRunRows">
+                  <tr><td colspan="6" class="empty">Loading runs...</td></tr>
+                </tbody>
+              </table>
+            </div>
+          </section>
+        </section>
+
+        <!-- VIEW 2: PIPELINE -->
+        <section class="view" id="view-pipeline">
+          <div class="heading">
+            <div>
+              <div class="eyebrow">INTERACTIVE RUNNER <span class="tinyline"></span> CI STAGES</div>
+              <h1>Execution Pipeline<span class="dot">.</span></h1>
+              <p>Step-by-step pipeline runner with live execution animation and real-time output preview.</p>
+            </div>
+            <div class="heading-actions">
+              <button type="button" class="primary" data-trigger="tests" id="pipeTestBtn">▶ Run unit tests</button>
+              <button type="button" class="secondary" data-trigger="docker" id="pipeDockerBtn">◈ Build Docker image</button>
+            </div>
+          </div>
+
+          <div class="pipeline-grid">
+            <section class="panel">
+              <div class="panelhead">
+                <div>
+                  <div class="label">PIPELINE STAGES</div>
+                  <h2>Workflow execution</h2>
+                </div>
+                <span class="tag" id="pipeStateTag">IDLE</span>
+              </div>
+              <div class="stage-cards" id="pipelineStageCards">
+                <div class="stage-card done" id="stageSource">
+                  <div class="stage-num">01</div>
+                  <div class="stage-body">
+                    <strong>Source Checkout</strong>
+                    <small>Workspace verified (`app.py`, `templates/`, `static/`, `tests/`)</small>
+                  </div>
+                  <span class="chip success">READY</span>
+                </div>
+                <div class="stage-card" id="stageTests">
+                  <div class="stage-num">02</div>
+                  <div class="stage-body">
+                    <strong>Pytest Unit Suite</strong>
+                    <small id="stageTestsMeta">Executes `python -m pytest -v` against Flask app</small>
+                  </div>
+                  <span class="chip idle" id="stageTestsChip">IDLE</span>
+                </div>
+                <div class="stage-card" id="stageDocker">
+                  <div class="stage-num">03</div>
+                  <div class="stage-body">
+                    <strong>Docker Container Build</strong>
+                    <small id="stageDockerMeta">Guarded locally (`ENABLE_DOCKER_BUILDS=1`) · Automated in GitHub Actions</small>
+                  </div>
+                  <span class="chip idle" id="stageDockerChip">GUARDED</span>
+                </div>
+              </div>
+            </section>
+
+            <section class="panel">
+              <div class="panelhead">
+                <div>
+                  <div class="label">LATEST OUTPUT PREVIEW</div>
+                  <h2 id="pipePreviewTitle">No runs executed yet</h2>
+                </div>
+                <button type="button" class="outline compact" id="pipeCopyBtn">Copy output</button>
+              </div>
+              <pre class="log-pre" id="pipePreviewOutput">Click "Run unit tests" to execute pytest and inspect live output here.</pre>
+            </section>
           </div>
         </section>
-        <footer>DEPLOYOPS / MCA SEMESTER 3 <span>LOCAL DEVELOPMENT DASHBOARD · DATA FROM LIVE FLASK API</span></footer>
+
+        <!-- VIEW 3: RUN HISTORY -->
+        <section class="view" id="view-history">
+          <div class="heading">
+            <div>
+              <div class="eyebrow">AUDIT TRAIL <span class="tinyline"></span> SQLITE PERSISTENCE</div>
+              <h1>Run History<span class="dot">.</span></h1>
+              <p>Search, filter, inspect logs, or export the complete SQLite execution audit trail as CSV.</p>
+            </div>
+            <div class="heading-actions">
+              <a class="primary btn-link" href="/api/runs/export" id="exportCsvBtn">⬇ Export CSV</a>
+            </div>
+          </div>
+
+          <section class="panel">
+            <div class="toolbar">
+              <input type="search" id="historySearch" class="search-input" placeholder="Search by #ID, job type, status, or timestamp...">
+              <div class="filter-pills" id="filterPills">
+                <button type="button" class="pill active" data-filter="all">All</button>
+                <button type="button" class="pill" data-filter="success">Success</button>
+                <button type="button" class="pill" data-filter="failed">Failed</button>
+                <button type="button" class="pill" data-filter="tests">Tests</button>
+                <button type="button" class="pill" data-filter="docker">Docker</button>
+              </div>
+            </div>
+            <div class="tablewrap">
+              <table>
+                <thead>
+                  <tr>
+                    <th>RUN ID</th>
+                    <th>JOB TYPE</th>
+                    <th>STARTED AT (UTC)</th>
+                    <th>DURATION</th>
+                    <th>RESULT</th>
+                    <th>DETAILS</th>
+                  </tr>
+                </thead>
+                <tbody id="historyRunRows">
+                  <tr><td colspan="6" class="empty">Loading runs...</td></tr>
+                </tbody>
+              </table>
+            </div>
+          </section>
+        </section>
+
+        <!-- VIEW 4: SERVICES -->
+        <section class="view" id="view-services">
+          <div class="heading">
+            <div>
+              <div class="eyebrow">INFRASTRUCTURE <span class="tinyline"></span> DIAGNOSTICS</div>
+              <h1>Services &amp; Artifacts<span class="dot">.</span></h1>
+              <p>Real-time service status, SQLite storage telemetry, DevOps repository artifacts, and live endpoint latency probe.</p>
+            </div>
+            <div class="heading-actions">
+              <button type="button" class="primary" id="runHealthCheckBtn">⚡ Run Health Check</button>
+            </div>
+          </div>
+
+          <div class="twocol">
+            <section class="panel">
+              <div class="panelhead">
+                <div>
+                  <div class="label">RUNTIME SERVICES</div>
+                  <h2>Live system telemetry</h2>
+                </div>
+                <span class="tag greenTag" id="svcRuntimeTag">CHECKING</span>
+              </div>
+              <div class="service">
+                <span class="serviceicon">⌘</span>
+                <div><strong>Flask WSGI / API</strong><small id="svcFlaskSub">Checking Python version...</small></div>
+                <span class="status" id="svcFlaskStatus">Checking</span>
+              </div>
+              <div class="service">
+                <span class="serviceicon">▤</span>
+                <div><strong>SQLite Database</strong><small id="svcDbSub">Checking DB size...</small></div>
+                <span class="status" id="svcDbStatus">Available</span>
+              </div>
+              <div class="service">
+                <span class="serviceicon">▣</span>
+                <div><strong>Docker Build Guard</strong><small>Controlled via ENABLE_DOCKER_BUILDS</small></div>
+                <span class="status" id="svcDockerStatus">Guarded</span>
+              </div>
+              <div class="service">
+                <span class="serviceicon">☁</span>
+                <div><strong>Microsoft Azure</strong><small>App Service &amp; ACR (Terraform IaC)</small></div>
+                <span class="unknown" id="svcAzureStatus">Local mode</span>
+              </div>
+            </section>
+
+            <section class="panel">
+              <div class="panelhead">
+                <div>
+                  <div class="label">VERIFIED REPO ARTIFACTS</div>
+                  <h2>DevOps pipeline files</h2>
+                </div>
+                <span class="tag">/api/system-info</span>
+              </div>
+              <div id="artifactsList" class="artifacts-list">
+                <div class="empty">Loading artifact status...</div>
+              </div>
+            </section>
+          </div>
+
+          <section class="panel" style="margin-top: 20px;">
+            <div class="panelhead">
+              <div>
+                <div class="label">ENDPOINT LATENCY PROBE</div>
+                <h2>Live API health check results</h2>
+              </div>
+              <span class="tag" id="probeTimestamp">NOT RUN</span>
+            </div>
+            <div class="tablewrap">
+              <table>
+                <thead>
+                  <tr>
+                    <th>ENDPOINT</th>
+                    <th>METHOD</th>
+                    <th>HTTP STATUS</th>
+                    <th>LATENCY</th>
+                    <th>RESULT</th>
+                  </tr>
+                </thead>
+                <tbody id="healthProbeRows">
+                  <tr><td colspan="5" class="empty">Click <strong>Run Health Check</strong> above to measure live endpoint latency.</td></tr>
+                </tbody>
+              </table>
+            </div>
+          </section>
+        </section>
+
+        <footer>
+          <span>DEPLOYOPS · MCA2130 · GALGOTIAS UNIVERSITY</span>
+          <span>REAL-TIME TELEMETRY FROM LIVE FLASK + SQLITE API</span>
+        </footer>
       </div>
     </main>
   </div>
+
+  <!-- LOG MODAL -->
   <dialog id="logDialog">
     <div class="dialoghead">
       <div>
         <div class="label">EXECUTION LOG</div>
         <h2 id="logTitle">Run details</h2>
+        <div class="modal-meta" id="logMeta"></div>
       </div>
-      <button class="close" id="closeDialog" aria-label="Close">✕</button>
+      <div class="modal-actions">
+        <button type="button" class="outline compact" id="copyLogBtn">Copy Logs</button>
+        <button type="button" class="outline compact" id="downloadLogBtn">Download .txt</button>
+        <button type="button" class="close" id="closeDialog" aria-label="Close">✕</button>
+      </div>
     </div>
-    <pre id="logOutput"></pre>
+    <div class="log-viewer" id="logOutput"></div>
   </dialog>
+
+  <!-- TEAM / PROJECT INFO MODAL -->
+  <dialog id="teamDialog">
+    <div class="dialoghead">
+      <div>
+        <div class="label">PROJECT METADATA</div>
+        <h2>DevOps Pipeline Optimization System</h2>
+      </div>
+      <button type="button" class="close" id="closeTeamDialog" aria-label="Close">✕</button>
+    </div>
+    <div class="team-body">
+      <div class="team-row"><span>Project ID</span><strong>MCA2130 (MCA 3rd Semester · 2026–2027)</strong></div>
+      <div class="team-row"><span>Institution</span><strong>Galgotias University (SCAT)</strong></div>
+      <div class="team-row"><span>Project Team</span><strong>Rohit Baghel · Vishal Yadav · Satyam Tiwari</strong></div>
+      <div class="team-row"><span>Project Guide</span><strong>Dr. Deepak Kumar Panda</strong></div>
+      <div class="team-row"><span>Reviewer</span><strong>Dr. Somenath Bera</strong></div>
+      <div class="team-row"><span>Tech Stack</span><strong>Flask · SQLite · Pytest · Docker · GitHub Actions · Terraform · Azure</strong></div>
+    </div>
+  </dialog>
+
+  <div class="toast-container" id="toastContainer" aria-live="polite"></div>
+
   <script src="{{ url_for('static', filename='app.js') }}"></script>
 </body>
 </html>
