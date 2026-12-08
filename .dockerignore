@@ -6,6 +6,10 @@ __pycache__
 data/
 *.pdf
 *.docx
-terraform/
+terraform/.terraform/
+terraform/*.tfstate
+terraform/*.tfstate.*
+terraform/.terraform.lock.hcl
+*.zip
 .pytest_cache/
 .env
